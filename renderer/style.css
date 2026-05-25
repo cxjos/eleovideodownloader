@@ -388,6 +388,55 @@ body {
   font-size: 15px;
 }
 
+.trim-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trim-section.hidden {
+  display: none;
+}
+
+.trim-time-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.trim-time {
+  width: 100px;
+  padding: 9px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+  text-align: center;
+  outline: none;
+  transition: border-color var(--transition);
+}
+
+.trim-time:focus {
+  border-color: var(--accent);
+}
+
+.trim-time::placeholder {
+  color: var(--text-muted);
+}
+
+.trim-separator {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.trim-btn {
+  margin-left: auto;
+}
+
 .app-footer {
   display: flex;
   align-items: center;

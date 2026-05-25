@@ -29,7 +29,16 @@ const DOM = {
   browseYtDlpBtn: document.getElementById('browseYtDlpBtn'),
   browseFfmpegBtn: document.getElementById('browseFfmpegBtn'),
   browseDefaultPathBtn: document.getElementById('browseDefaultPathBtn'),
-  saveSettingsBtn: document.getElementById('saveSettingsBtn')
+  saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+  trimSection: document.getElementById('trimSection'),
+  trimVideoPath: document.getElementById('trimVideoPath'),
+  trimBrowseBtn: document.getElementById('trimBrowseBtn'),
+  trimStart: document.getElementById('trimStart'),
+  trimEnd: document.getElementById('trimEnd'),
+  trimBtn: document.getElementById('trimBtn'),
+  trimProgressSection: document.getElementById('trimProgressSection'),
+  trimProgressBarFill: document.getElementById('trimProgressBarFill'),
+  trimProgressText: document.getElementById('trimProgressText')
 };
 
 let videoFormats = [];
@@ -45,6 +54,16 @@ function formatDuration(seconds) {
   const s = Math.floor(seconds % 60);
   if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function parseTimeToSeconds(t) {
+  if (!t || !t.trim()) return -1;
+  const parts = t.trim().split(':').map(Number);
+  if (parts.some(isNaN)) return -1;
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  if (parts.length === 1) return parts[0];
+  return -1;
 }
 
 function setFooterStatus(el, ok) {
@@ -174,6 +193,7 @@ async function fetchVideoInfo() {
   DOM.fetchBtn.disabled = true;
   DOM.fetchBtn.textContent = 'Loading...';
   DOM.videoCard.classList.add('hidden');
+  DOM.trimSection.classList.add('hidden');
 
   try {
     const info = await api.getVideoInfo(url);
@@ -183,6 +203,7 @@ async function fetchVideoInfo() {
     DOM.videoThumb.src = info.thumbnail || '';
     DOM.videoThumb.style.display = info.thumbnail ? '' : 'none';
     DOM.videoCard.classList.remove('hidden');
+    DOM.trimSection.classList.remove('hidden');
     populateFormatSelects(info.formats);
     updateDownloadBtnState();
   } catch (err) {
@@ -195,6 +216,56 @@ async function fetchVideoInfo() {
   } finally {
     DOM.fetchBtn.disabled = false;
     DOM.fetchBtn.textContent = 'Fetch Info';
+  }
+}
+
+let isTrimming = false;
+
+async function startTrim() {
+  const videoPath = DOM.trimVideoPath.value.trim();
+  if (!videoPath || isTrimming) return;
+
+  const startSec = parseTimeToSeconds(DOM.trimStart.value);
+  const endSec = parseTimeToSeconds(DOM.trimEnd.value);
+
+  if (startSec < 0 || endSec < 0) {
+    DOM.trimProgressText.textContent = 'Invalid time format (use mm:ss or hh:mm:ss)';
+    DOM.trimProgressSection.classList.remove('hidden');
+    return;
+  }
+  if (startSec >= endSec) {
+    DOM.trimProgressText.textContent = 'Start time must be before end time';
+    DOM.trimProgressSection.classList.remove('hidden');
+    return;
+  }
+
+  const ext = videoPath.includes('.') ? videoPath.split('.').pop() : 'mp4';
+  const baseName = videoPath.replace(/\.[^.]+$/, '');
+  const outputPath = baseName + '_trimmed.' + ext;
+
+  isTrimming = true;
+  DOM.trimBtn.disabled = true;
+  DOM.trimBtn.textContent = 'Trimming...';
+  DOM.trimProgressSection.classList.remove('hidden');
+  DOM.trimProgressBarFill.style.width = '0%';
+  DOM.trimProgressText.textContent = '0%';
+
+  try {
+    await api.trimVideo({
+      videoPath,
+      startTime: DOM.trimStart.value.trim(),
+      endTime: DOM.trimEnd.value.trim(),
+      outputPath
+    });
+  } catch (err) {
+    DOM.trimProgressText.textContent = 'Error: ' + err.message;
+    setTimeout(() => {
+      DOM.trimProgressSection.classList.add('hidden');
+    }, 4000);
+  } finally {
+    isTrimming = false;
+    DOM.trimBtn.disabled = false;
+    DOM.trimBtn.textContent = 'Trim';
   }
 }
 
@@ -345,6 +416,28 @@ function setupEventListeners() {
       }, 3000);
     } else if (data.status === 'error') {
       DOM.progressText.textContent = 'Failed';
+    }
+  });
+
+  DOM.trimBrowseBtn.addEventListener('click', async () => {
+    const file = await api.selectFile();
+    if (file) DOM.trimVideoPath.value = file;
+  });
+
+  DOM.trimBtn.addEventListener('click', startTrim);
+
+  api.onTrimProgress((data) => {
+    DOM.trimProgressSection.classList.remove('hidden');
+    DOM.trimProgressBarFill.style.width = data.percent + '%';
+    DOM.trimProgressText.textContent = Math.round(data.percent) + '%';
+
+    if (data.status === 'complete') {
+      DOM.trimProgressText.textContent = 'Done!';
+      setTimeout(() => {
+        DOM.trimProgressSection.classList.add('hidden');
+      }, 3000);
+    } else if (data.status === 'error') {
+      DOM.trimProgressText.textContent = 'Failed';
     }
   });
 }
