@@ -420,7 +420,7 @@ function setupEventListeners() {
   });
 
   DOM.trimBrowseBtn.addEventListener('click', async () => {
-    const file = await api.selectFile();
+    const file = await api.selectVideo();
     if (file) DOM.trimVideoPath.value = file;
   });
 
