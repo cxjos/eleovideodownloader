@@ -116,6 +116,15 @@ ipcMain.handle('dialog:select-file', async () => {
   return result.filePaths[0];
 });
 
+ipcMain.handle('dialog:select-video', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openFile'],
+    filters: [{ name: 'Video Files', extensions: ['mkv', 'mp4', 'avi', 'mov', 'webm', 'flv', 'wmv', 'm4v'] }]
+  });
+  if (result.canceled || result.filePaths.length === 0) return null;
+  return result.filePaths[0];
+});
+
 ipcMain.handle('path:validate', (_, filePath) => {
   try {
     return fs.existsSync(filePath);
@@ -288,6 +297,12 @@ function parseTimeToSeconds(t) {
 }
 
 ipcMain.handle('video:trim', async (event, { videoPath, startTime, endTime, outputPath }) => {
+  if (!videoPath || !fs.existsSync(videoPath)) throw new Error('Video file not found');
+  const timeRegex = /^\d{1,2}:\d{2}(:\d{2})?$/;
+  if (!timeRegex.test(startTime) || !timeRegex.test(endTime)) throw new Error('Invalid time format (use mm:ss or hh:mm:ss)');
+  if (parseTimeToSeconds(startTime) >= parseTimeToSeconds(endTime)) throw new Error('Start time must be before end time');
+  if (!outputPath) throw new Error('Output path is required');
+
   return new Promise((resolve, reject) => {
     const ffmpeg = getFfmpegPath();
     const args = [
@@ -295,6 +310,7 @@ ipcMain.handle('video:trim', async (event, { videoPath, startTime, endTime, outp
       '-to', endTime,
       '-i', videoPath,
       '-c', 'copy',
+      '-y',
       outputPath
     ];
 
