@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:;">
+  <title>Video Downloader</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <h1 class="app-title">Video Downloader</h1>
+      <button id="settingsBtn" class="icon-btn" title="Settings">&#9881;</button>
+    </header>
+
+    <main class="app-main">
+      <section class="url-section">
+        <div class="input-row">
+          <input type="text" id="urlInput" class="url-input" placeholder="Paste video URL here...">
+          <button id="fetchBtn" class="primary-btn">Fetch Info</button>
+        </div>
+      </section>
+
+      <section id="videoCard" class="video-card hidden">
+        <div class="video-card-header">
+          <img id="videoThumb" class="video-thumb" src="" alt="Thumbnail">
+          <div class="video-card-info">
+            <h3 id="videoTitle" class="video-title"></h3>
+            <div class="video-meta">
+              <span id="videoUploader" class="meta-item"></span>
+              <span id="videoDuration" class="meta-item"></span>
+            </div>
+          </div>
+        </div>
+        <div class="card-divider"></div>
+        <div class="video-card-options">
+          <div class="option-group">
+            <label class="option-label">Format</label>
+            <select id="formatSelect" class="form-select">
+              <option value="">Best quality (auto)</option>
+            </select>
+          </div>
+          <div class="option-group">
+            <label class="option-label">Quality</label>
+            <select id="qualitySelect" class="form-select">
+              <option value="">Auto (best)</option>
+            </select>
+          </div>
+        </div>
+
+      </section>
+
+      <section class="download-type-section">
+        <label class="section-label">Download Type</label>
+        <div class="toggle-group">
+          <button class="toggle-btn active" data-type="video">Video</button>
+          <button class="toggle-btn" data-type="audio">Audio Only</button>
+          <button class="toggle-btn" data-type="gif">GIF</button>
+        </div>
+      </section>
+
+      <section class="download-path-section">
+        <label class="section-label">Save To</label>
+        <div class="input-row">
+          <input type="text" id="downloadPath" class="form-input path-input" readonly>
+          <button id="browsePathBtn" class="secondary-btn">Browse</button>
+        </div>
+      </section>
+
+      <section class="progress-section hidden" id="progressSection">
+        <div class="progress-bar-bg">
+          <div id="progressBarFill" class="progress-bar-fill" style="width: 0%"></div>
+        </div>
+        <span id="progressText" class="progress-text">0%</span>
+      </section>
+
+      <div class="action-row">
+        <button id="downloadBtn" class="primary-btn download-btn" disabled>Download</button>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <div class="tool-status">
+        <span id="ytDlpStatus" class="status-indicator status-pending"></span>
+        <span class="status-label">yt-dlp</span>
+      </div>
+      <div class="tool-status">
+        <span id="ffmpegStatus" class="status-indicator status-pending"></span>
+        <span class="status-label">FFmpeg</span>
+      </div>
+      <div class="tool-status">
+        <span id="dirStatus" class="status-indicator status-pending"></span>
+        <span class="status-label">Download Dir</span>
+      </div>
+    </footer>
+  </div>
+
+  <div id="settingsOverlay" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button id="closeSettingsBtn" class="icon-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-field">
+          <label class="setting-label">yt-dlp Path</label>
+          <div class="input-row">
+            <input type="text" id="ytDlpPathInput" class="form-input" placeholder="Auto-detected from PATH">
+            <button id="browseYtDlpBtn" class="secondary-btn small-btn">Browse</button>
+          </div>
+          <span id="ytDlpPathHint" class="setting-hint"></span>
+        </div>
+        <div class="setting-field">
+          <label class="setting-label">FFmpeg Path</label>
+          <div class="input-row">
+            <input type="text" id="ffmpegPathInput" class="form-input" placeholder="Auto-detected from PATH">
+            <button id="browseFfmpegBtn" class="secondary-btn small-btn">Browse</button>
+          </div>
+          <span id="ffmpegPathHint" class="setting-hint"></span>
+        </div>
+        <div class="setting-field">
+          <label class="setting-label">Default Download Path</label>
+          <div class="input-row">
+            <input type="text" id="defaultDownloadPath" class="form-input" readonly>
+            <button id="browseDefaultPathBtn" class="secondary-btn small-btn">Browse</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="saveSettingsBtn" class="primary-btn">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
