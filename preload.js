@@ -13,5 +13,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   downloadVideo: (params) => ipcRenderer.invoke('video:download', params),
   onDownloadProgress: (callback) => {
     ipcRenderer.on('video:download-progress', (_, data) => callback(data));
+  },
+  trimVideo: (params) => ipcRenderer.invoke('video:trim', params),
+  onTrimProgress: (callback) => {
+    ipcRenderer.on('video:trim-progress', (_, data) => callback(data));
   }
 });

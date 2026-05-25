@@ -279,3 +279,64 @@ ipcMain.handle('video:download', async (event, { url, formatId, downloadType, ou
     });
   });
 });
+
+function parseTimeToSeconds(t) {
+  const parts = t.split(':').map(Number);
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return Number(t) || 0;
+}
+
+ipcMain.handle('video:trim', async (event, { videoPath, startTime, endTime, outputPath }) => {
+  return new Promise((resolve, reject) => {
+    const ffmpeg = getFfmpegPath();
+    const args = [
+      '-ss', startTime,
+      '-to', endTime,
+      '-i', videoPath,
+      '-c', 'copy',
+      outputPath
+    ];
+
+    const proc = spawn(ffmpeg, args);
+    let stderr = '';
+    let totalDuration = 0;
+
+    proc.stderr.on('data', (data) => {
+      const text = data.toString();
+      stderr += text;
+
+      if (!totalDuration) {
+        const durMatch = text.match(/Duration: (\d+):(\d+):(\d+)\.(\d+)/);
+        if (durMatch) {
+          totalDuration = parseInt(durMatch[1]) * 3600 + parseInt(durMatch[2]) * 60 + parseInt(durMatch[3]) + parseInt(durMatch[4]) / 100;
+        }
+      }
+
+      if (totalDuration > 0 && mainWindow) {
+        const timeMatch = text.match(/time=(\d+):(\d+):(\d+)\.(\d+)/);
+        if (timeMatch) {
+          const seekStart = parseTimeToSeconds(startTime);
+          const seekEnd = parseTimeToSeconds(endTime);
+          const segmentDuration = seekEnd - seekStart;
+          const currentSec = parseInt(timeMatch[1]) * 3600 + parseInt(timeMatch[2]) * 60 + parseInt(timeMatch[3]) + parseInt(timeMatch[4]) / 100;
+          const elapsed = Math.max(0, currentSec - seekStart);
+          const percent = segmentDuration > 0 ? Math.min(Math.round((elapsed / segmentDuration) * 100), 99) : 0;
+          mainWindow.webContents.send('video:trim-progress', { percent, status: 'trimming' });
+        }
+      }
+    });
+
+    proc.on('close', (code) => {
+      if (mainWindow) {
+        mainWindow.webContents.send('video:trim-progress', { percent: 100, status: code === 0 ? 'complete' : 'error' });
+      }
+      if (code === 0) resolve({ success: true, outputPath });
+      else reject(new Error(stderr || 'Trim failed'));
+    });
+
+    proc.on('error', (err) => {
+      reject(new Error(`Failed to run ffmpeg: ${err.message}`));
+    });
+  });
+});
